@@ -1,0 +1,155 @@
+# DTFX Professional Trading System Configuration
+
+# MetaTrader 5
+MT5:
+  account: 0  # Your MT5 account number
+  password: ""  # Your MT5 password
+  server: ""  # Your MT5 server
+  path: ""  # Path to MT5 terminal (optional)
+
+# Trading Parameters
+TRADING:
+  # IMPORTANTE: Usa el símbolo EXACTO de tu broker MT5
+  # Ejemplos: MNQZ25 (Dic 2025), MESH25 (Mar 2025), MESZ25 (Dic 2025)
+  # Para yfinance siempre se usa MNQ o MES (se mapea automáticamente)
+  symbol: "MNQZ25"  # Símbolo MT5 para Micro Nasdaq Futures
+  use_yfinance: true  # Usar yfinance para datos históricos
+  use_mt5: true       # Usar MT5 para trading en vivo
+  
+  timeframes:
+    structure: "15M"  # Structure analysis
+    execution: "1M"   # Entry execution
+    higher: ["1D", "4H", "1H"]  # Higher timeframes
+  
+  risk:
+    percent_per_trade: 0.20  # 0.20% = $1 en cuenta de $500
+    max_daily_loss: 0.80     # 0.80% = $4 máximo por día
+    max_trades_per_day: 2    # Máximo 2 trades (conservador)
+    min_account_balance: 400.0  # Mínimo $400
+  
+  position:
+    stop_loss_pips: 30       # SL 30 pips (micro futuros)
+    take_profit_pips: 60     # TP 60 pips (1:2 ratio)
+    breakeven_pips: 20       # BE a 20 pips
+    trailing_stop_ema: 21    # Trailing con EMA21
+
+# Market Structure
+STRUCTURE:
+  swing_detection:
+    lookback_period: 3  # Reducido de 5 a 3 para detectar más swings
+    min_swing_size: 10  # Reducido de 20 a 10 pips para capturar movimientos menores
+  
+  bos_choch:
+    min_break_pips: 8  # Reducido de 10 a 8 para detectar más rupturas
+    confirmation_candles: 1  # Reducido de 2 a 1 para más señales
+  
+  supply_demand:
+    min_zone_size: 8   # Reducido de 15 a 8 pips para zonas más pequeñas
+    max_zone_size: 60  # Mantenido
+    touch_tolerance: 5  # Mantenido
+
+# Fibonacci
+FIBONACCI:
+  levels: [0.3, 0.5, 0.7]
+  entry_level: 0.5
+  stop_level: 0.7
+  extension_targets: [1.272, 1.618, 2.0]
+
+# Filters
+FILTERS:
+  volume:
+    min_rvol: 1.2
+    lookback_periods: 20
+  
+  time:
+    trading_hours:
+      start: "09:30"
+      end: "15:30"
+    avoid_news: true
+  
+  atr:
+    period: 14
+    min_value: 15.0
+    timeframe: "1H"
+
+# SMC Zone Scoring (Replaces Neural Network)
+SMC_SCORING:
+  min_zone_score: 60.0  # Score mínimo para considerar zona válida (0-100)
+  require_rejection_candle: true  # Requerir vela de rechazo
+  max_zone_age_bars: 200  # Máximo de barras desde creación de zona
+  ideal_touch_count: [2, 3]  # Número ideal de toques
+  rejection_wick_ratio: 2.0  # Ratio mínimo mecha/cuerpo para rechazo
+
+# Neural Network
+NEURAL_NETWORK:
+  architecture:
+    lstm_layers: [32, 16]  # Reducido según recomendación (Fix 4)
+    dense_layers: [16, 8]  # Reducido según recomendación (Fix 4)
+    dropout: 0.4  # Ajustado a 0.4 (Fix 4)
+    activation: "relu"
+    output_activation: "sigmoid"
+    l2_regularization: 0.002  # Ajustado a 0.002 (Fix 4)
+  
+  training:
+    epochs: 200
+    batch_size: 32
+    validation_split: 0.2
+    early_stopping_patience: 30
+    learning_rate: 0.0005
+    use_class_weights: false  # Desactivado (Fix 3)
+    use_smote: false  # Desactivado (Fix 1)
+    smote_sampling_strategy: 0.4
+    prediction_threshold: 0.45  # Ajustado a 0.45 (Fix 3)
+  
+  features:
+    lookback_candles: 50
+    include_volume: true
+    include_indicators: true
+    normalize: true
+
+# Backtesting
+BACKTESTING:
+  initial_capital: 500.0
+  commission: 0.0002  # 0.02%
+  slippage: 0.0001    # 0.01%
+  data_range:
+    start: "2020-01-01"
+    end: "2024-12-31"
+  
+  optimization:
+    method: "genetic"  # genetic, grid, bayesian
+    generations: 50
+    population: 100
+    objectives: ["sharpe", "profit_factor", "win_rate"]
+
+# Database
+DATABASE:
+  type: "postgresql"
+  host: "localhost"
+  port: 5432
+  name: "dtfx_trading"
+  user: "trader"
+  password: ""
+
+# Logging
+LOGGING:
+  level: "INFO"
+  file: "logs/dtfx_{time}.log"
+  rotation: "1 day"
+  retention: "30 days"
+  format: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"
+
+# Alerts
+ALERTS:
+  telegram:
+    enabled: false
+    bot_token: ""
+    chat_id: ""
+  
+  email:
+    enabled: false
+    smtp_server: ""
+    smtp_port: 587
+    username: ""
+    password: ""
+    recipient: ""
